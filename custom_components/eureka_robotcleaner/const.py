@@ -42,7 +42,9 @@ DEFAULT_SN8 = "610VR510"
 # and North America, and the NER E10s (app plugin T0xB8_9A0VR870.zip), all on
 # protocol version 0. Untested on E10s beyond matching sn8/protocol; report
 # issues if commands behave oddly.
-SUPPORTED_SN8 = ("610VR510", "620VR520", "9A0VR870")
+# E20 Evo Plus (750Y0015) is experimental: Valetudo uses the same start, pause,
+# resume and stop codes for it, but this integration has not been tried on one.
+SUPPORTED_SN8 = ("610VR510", "620VR520", "9A0VR870", "750Y0015")
 SUPPORTED_PROTO_VERSIONS = (0,)
 
 # Work modes reported in the work-state reply (byte 16)

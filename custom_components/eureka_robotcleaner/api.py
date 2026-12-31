@@ -6,7 +6,7 @@ Reverse-engineered from com.mzbots.android.powerbot v1.2.1 APK.
   Body: {"email": "...", "password": "..."}
   Returns: {"data": {"accessToken": "...", "refreshToken": "...", ...}}
 - Refresh: GET /auth/refresh-token?refreshToken=<token>
-- Devices: GET /app/devices?version=1&isShared=false
+- Devices: GET /app/devices?version=1&isShared=<true|false>
 - State: GET /shadow/device/state?devices=<deviceId>
 - Command: POST /devices/commands/<deviceId>  Body: {"data": "<hex>"}
   A query frame's reply comes back as hex in data.data.
@@ -215,8 +215,23 @@ class PowerBotApiClient:
         await self.async_login()
 
     async def async_get_devices(self) -> list[dict[str, Any]]:
-        """Return all robots on the account."""
-        result = await self._request("GET", "/app/devices", params={"version": 1, "isShared": "false"})
+        """Return the account's own robots and those shared with it."""
+        own = await self._async_list_devices(shared=False)
+        try:
+            shared = await self._async_list_devices(shared=True)
+        except PowerBotAuthError:
+            raise
+        except PowerBotApiError as err:
+            # Shared robots are an extra: never lose the account's own ones over them
+            _LOGGER.debug("Could not list shared robots: %s", err)
+            shared = []
+        own_ids = {device_id_of(device) for device in own}
+        return own + [device for device in shared if device_id_of(device) not in own_ids]
+
+    async def _async_list_devices(self, *, shared: bool) -> list[dict[str, Any]]:
+        result = await self._request(
+            "GET", "/app/devices", params={"version": 1, "isShared": str(shared).lower()}
+        )
         if isinstance(result, list):
             return result
         if isinstance(result, dict):
